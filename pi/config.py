@@ -38,16 +38,28 @@ DISPLAY_BGR = False         # red and blue swapped? set True
 DISPLAY_SPI_HZ = 24_000_000 # lower (e.g. 16_000_000) if the picture glitches on long wires
 
 # ---------------- arms ----------------
-# (left_arm, right_arm) in degrees. 0 = arms down. Test with the horns OFF first, then flip signs to match
-# how the servos are mounted. Keep within -90..90.
+# Each arm's positions, in degrees (-90..90; 0 = the servo's middle). Find the right numbers in the
+# housing with:  python pi/test_arms.py --tune      (type an angle, the arm moves there)
+#   down  = resting, arm hanging down        out = pointing sideways at the bin
+#   up    = raised (happy)                   droop = a bit past down (sad)
+# Arms swapped (left moves when it should be right)? swap PIN_ARM_LEFT / PIN_ARM_RIGHT above.
+ARM_LEFT = {'down': 0, 'out': -60, 'up': -80, 'droop': 15}    # the visitor's left arm
+ARM_RIGHT = {'down': 0, 'out': 60, 'up': 80, 'droop': -15}    # the visitor's right arm
+
+
+def _pose(left, right):
+    return (ARM_LEFT[left], ARM_RIGHT[right])
+
+
+# Every pose is built from the positions above, so you only tune those 8 numbers.
 POSES = {
-    'idle':        (0, 0),
-    'point_left':  (-60, 0),   # item goes in the bin on the visitor's left
-    'point_right': (0, 60),
-    'happy':       (-80, 80),  # both arms up
-    'sad':         (15, -15),  # droop
-    'wave_a':      (0, 40),    # "not trash": right arm waves between these two
-    'wave_b':      (0, 70),
+    'idle':        _pose('down', 'down'),
+    'point_left':  _pose('out', 'down'),    # item goes in the bin on the visitor's left
+    'point_right': _pose('down', 'out'),
+    'happy':       _pose('up', 'up'),       # both arms up
+    'sad':         _pose('droop', 'droop'),
+    'wave_a':      _pose('down', 'out'),    # "not trash": right arm waves between out and up
+    'wave_b':      _pose('down', 'up'),
 }
 WAVE_MS = 350              # how fast the "not trash" wave flips
 SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec

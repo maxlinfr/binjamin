@@ -120,17 +120,28 @@ Rules that keep the Pi alive:
 
 ### Arm poses
 
-Angles are `(left_arm, right_arm)` in degrees, set in `pi/config.py`. They're starting points: test with the servo horns off, then flip signs or adjust to match how the arms are mounted.
+Each arm has four positions in `pi/config.py`, in degrees (−90 to 90, where 0 is the servo's middle). Every pose is built from them:
 
-| When | Pose | Start with |
-|---|---|---|
-| idle / asleep | arms down | `(0, 0)` |
-| item goes in the bin on the visitor's left | left arm points out | `(-60, 0)` |
-| item goes in the bin on the visitor's right | right arm points out | `(0, 60)` |
-| confused | points at landfill (same as above) | — |
-| right bin (happy) | both arms up | `(-80, 80)` |
-| wrong bin (sad) | arms droop | `(15, -15)` |
-| not trash | right arm waves | alternates `(0, 40)` / `(0, 70)` |
+```python
+ARM_LEFT  = {'down': 0, 'out': -60, 'up': -80, 'droop': 15}   # visitor's left arm
+ARM_RIGHT = {'down': 0, 'out': 60,  'up': 80,  'droop': -15}  # visitor's right arm
+```
+
+| When | Pose |
+|---|---|
+| idle / asleep | both `down` |
+| item goes in the bin on the visitor's left | left arm `out` |
+| item goes in the bin on the visitor's right | right arm `out` |
+| confused | points at landfill (same as above) |
+| right bin (happy) | both `up` |
+| wrong bin (sad) | both `droop` |
+| not trash | right arm waves between `out` and `up` |
+
+**Calibrating in the housing:**
+1. `python pi/test_arms.py --tune`. Type `L 0` / `R 0` and Enter to put both servos in the middle. If an arm doesn't hang down there, either re-seat the arm on the servo's spline so it does, or note the angle where it does (that's its `down`).
+2. For each arm, type angles (`L -45`, `R 60`, or `L+` / `L-` to nudge by 5°) until it points sideways at its bin: that's `out`. Then find `up` and `droop` the same way. If the arms can't reach a position without straining, pick a smaller angle.
+3. **The wrong arm moves when you type `L`?** In `pi/config.py`, swap the numbers of `PIN_ARM_LEFT` and `PIN_ARM_RIGHT` (or swap the two signal wires).
+4. Put the 8 numbers into `ARM_LEFT` / `ARM_RIGHT`, then check with `python pi/test_arms.py` (runs through every pose). `q` quits tuning; the arms go back to `down`.
 
 ## 3. Set up the Pi
 
@@ -184,8 +195,8 @@ Every time you open a new terminal: `cd ~/binjamin && source ~/binjamin-venv/bin
 |---|---|---|---|
 | Screen | `python pi/test_display.py` | color bars (red, green, blue, left to right) with "TOP LEFT" in the top-left corner, then every message screen | upside down → `DISPLAY_ROTATION = 270`; red and blue swapped → `DISPLAY_BGR = True`; looks like a negative → `DISPLAY_INVERT = False`; black → section 8 |
 | Distance sensor | `python pi/test_sensor.py` | distance about 5× a second; "AWAKE" within 85 cm, "standby" 8 s after you leave | stuck at 2.00 m → US-100 jumper still on, or Trig/Echo swapped |
-| Arms | `python pi/test_arms.py` | each pose for 2 s, then a wave (**horns off the first time**) | wrong arm → swap `PIN_ARM_LEFT` / `PIN_ARM_RIGHT`; wrong direction → flip that angle's sign in `POSES` |
-| One arm pose | `python pi/test_arms.py point_left` | holds that pose until Ctrl+C, for tuning its angles | |
+| Arms | `python pi/test_arms.py` | each pose for 2 s, then a wave (**horns off the first time**) | wrong arm → swap `PIN_ARM_LEFT` / `PIN_ARM_RIGHT`; wrong direction or angle → `python pi/test_arms.py --tune` (see Arm poses) |
+| Tune the arms | `python pi/test_arms.py --tune` | type `L 30` / `R -45`, the arm moves there | see Arm poses in section 2 |
 | Camera + hand | `python pi/test_camera.py` | saves `camera_test.jpg`, then prints fps and "hand: yes" when you hold a hand up ~50 cm away | **open `camera_test.jpg`**: red things look blue → `CAMERA_SWAP_RB = False`; upside down → `CAMERA_ROTATE_180 = True` |
 | Speed | `python pi/bench.py` | times the hand tracker, object finder and trash model, and how many votes fit in the "hmmm" | under 2 votes → raise `EXAMINE_S` |
 
@@ -221,7 +232,7 @@ Keys (click a Binjamin window first): **P** someone there / nobody, **F** flip t
 
 Everything lives in `pi/config.py`:
 - **Wake distance:** `WAKE_DISTANCE` (0.85 m), `SLEEP_DISTANCE` (1.10 m), `SLEEP_DELAY` (8 s). Two distances so he doesn't flicker on and off at the edge.
-- **Arm poses:** `POSES`, see the table above. `SERVO_RELAX_S` stops the servo pulses 0.8 s after each move (no buzzing or jitter while holding still); set it to `None` if the arms sag without power.
+- **Arm poses:** `ARM_LEFT` / `ARM_RIGHT`, found with `python pi/test_arms.py --tune` (see Arm poses). `SERVO_RELAX_S` stops the servo pulses 0.8 s after each move (no buzzing or jitter while holding still); set it to `None` if the arms sag without power.
 - **Hand checks:** `HAND_MIN_SIZE` (how close), `HAND_STILL_RANGE` (how still), `HAND_EDGE_MARGIN`. Passersby are ignored. In `--debug`, a `!` marks the hand check that's failing.
 - **The "hmmm" beat:** `EXAMINE_S` (3 s) and `MIN_VOTES` (2). Check with `bench.py`.
 - **Trash model confidence:** `MIN_CONFIDENCE` (0.6 for recycle/landfill) and `NOTTRASH_MIN` (0.4 for "not trash"), same as the web version.

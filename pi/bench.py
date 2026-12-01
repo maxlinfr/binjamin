@@ -45,10 +45,11 @@ def hand():
 
 
 print(f'hand tracker:  {timed(hand):6.0f} ms/frame')
-print(f'object finder: {timed(lambda: v.find_held_object(frame, (0.4, 0.4, 0.6, 0.65))):6.0f} ms/sample')
+det = timed(lambda: v.find_held_object(frame, (0.4, 0.4, 0.6, 0.65))) if C.OBJECT_ENABLED else 0.0
+print(f'object finder: {det:6.0f} ms/sample')
 ms = timed(lambda: m.classify(crop))
 print(f'trash model:   {ms:6.0f} ms/crop  ({C.TRASH_THREADS} threads)')
-votes = C.EXAMINE_S * 1000 / (ms + 50)
+votes = C.EXAMINE_S * 1000 / (ms + det + 30)   # one vote = find the item + crop + trash model
 print(f'-> about {votes:.0f} votes in the {C.EXAMINE_S:.0f} s "hmmm" (need {C.MIN_VOTES})')
 
 for path in sys.argv[1:]:
