@@ -131,7 +131,7 @@ export class Debug {
     this.text.textContent = [
       `state: ${brain.state}  ${brain.auto ? 'AUTO' : 'MANUAL (press A)'}${brain.needClear ? '  (waiting for hand to leave)' : ''}`,
       `fps: ${this.fps}  hands: ${status.hands ? status.delegate : '…'}  face: ${ok(status.face)}  objects: ${CONFIG.object.enabled ? ok(status.detector) : 'off'}`
-        + `  trash model: ${clipStatus.ready ? `ok (${clipStatus.device}, ${clipStatus.ms.toFixed(0)}ms/frame)` : clipStatus.error ? 'FAILED' : 'loading…'}`,
+        + `  trash model: ${clipStatus.ready ? `ok (${clipStatus.device} x${clipStatus.threads} threads, ${clipStatus.ms.toFixed(0)}ms/frame)` : clipStatus.error ? 'FAILED' : 'loading…'}`,
       faceLine(brain),
       `recycle: ${settings.recycleSide}  midline: ${settings.midline.toFixed(2)}`,
       handLine(brain),

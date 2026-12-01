@@ -1,0 +1,109 @@
+"""Binjamin (Raspberry Pi) settings. Everything you might tune at the bin lives here.
+
+Left/right always means FROM THE VIEW OF A PERSON FACING BINJAMIN.
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent   # the repo
+MODELS = ROOT / 'models'
+FONTS = Path(__file__).resolve().parent / 'fonts'
+
+# ---------------- the bins ----------------
+RECYCLE_SIDE = 'left'    # which side the recycling bin is on: 'left' or 'right'
+MIDLINE = 0.5            # where the bins split in the camera's view (0 = left edge, 1 = right edge)
+
+# ---------------- camera ----------------
+CAMERA_SIZE = (640, 480)
+CAMERA_FPS = 30
+CAMERA_ROTATE_180 = False  # camera mounted upside down?
+CAMERA_SWAP_RB = True      # Picamera2 hands over B,G,R. If camera_test.jpg (pi/test_camera.py) shows a red
+                           # thing as blue, flip this
+MIRROR = True              # camera faces the visitor (like a selfie cam): keep True
+
+# ---------------- pins (BCM GPIO numbers) ----------------
+PIN_ARM_LEFT = 12        # visitor's left arm (physical pin 32)
+PIN_ARM_RIGHT = 13       # visitor's right arm (physical pin 33)
+PIN_TRIG = 23            # US-100 Trig/TX (pin 16)
+PIN_ECHO = 24            # US-100 Echo/RX (pin 18)
+PIN_DISPLAY_DC = 25      # pin 22
+PIN_DISPLAY_RST = 27     # pin 13
+PIN_DISPLAY_BL = 22      # pin 15 (backlight); None if Lite/BL isn't wired
+DISPLAY_SPI = (0, 0)     # SPI bus 0, CE0 (pin 24)
+
+# ---------------- display (Adafruit 2.0" ST7789, 320x240) ----------------
+DISPLAY_SIZE = (320, 240)   # landscape
+DISPLAY_ROTATION = 90       # 90 or 270: flips the picture upside down if it's mounted the other way
+DISPLAY_INVERT = True       # IPS panels need this. Colors look like a photo negative? set False
+DISPLAY_BGR = False         # red and blue swapped? set True
+DISPLAY_SPI_HZ = 24_000_000 # lower (e.g. 16_000_000) if the picture glitches on long wires
+
+# ---------------- arms ----------------
+# (left_arm, right_arm) in degrees. 0 = arms down. Test with the horns OFF first, then flip signs to match
+# how the servos are mounted. Keep within -90..90.
+POSES = {
+    'idle':        (0, 0),
+    'point_left':  (-60, 0),   # item goes in the bin on the visitor's left
+    'point_right': (0, 60),
+    'happy':       (-80, 80),  # both arms up
+    'sad':         (15, -15),  # droop
+    'wave_a':      (0, 40),    # "not trash": right arm waves between these two
+    'wave_b':      (0, 70),
+}
+WAVE_MS = 350              # how fast the "not trash" wave flips
+SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec
+SERVO_RELAX_S = 0.8        # stop sending pulses this long after a move (no jitter/buzz while holding).
+                           # Set None if the arms sag without power.
+
+# ---------------- distance sensor (US-100, trigger/echo mode = jumper OFF) ----------------
+WAKE_DISTANCE = 0.85       # meters: someone this close wakes him
+SLEEP_DISTANCE = 1.10      # ...and he stays awake until they're further than this
+SLEEP_DELAY = 8            # seconds with nobody near -> standby (camera + screen off)
+
+# ---------------- models ----------------
+HAND_MODEL = MODELS / 'hand_landmarker.task'
+OBJECT_MODEL = MODELS / 'efficientdet_lite0.tflite'
+TRASH_MODEL = MODELS / 'mobileclip_s0_vision.onnx'
+TRASH_EMBEDDINGS = MODELS / 'trash-text-embeddings.json'  # shared with the web version (npm run labels)
+TRASH_THREADS = 3          # CPU threads for the trash model (Pi 4 has 4; leave 1 for the camera + hands)
+TRASH_LOGIT_SCALE = 100    # CLIP temperature (same as the web version)
+MIN_CONFIDENCE = 0.6       # recycle / landfill: a bin's labels must add up to this, else confused -> landfill
+NOTTRASH_MIN = 0.4         # lower bar for "not trash" (phone, Hydro Flask...): harmless if wrong
+
+# ---------------- finding the item in the hand ----------------
+OBJECT_ENABLED = True      # crop around the object found near the hand (off: crop around the hand)
+OBJECT_MIN_SCORE = 0.2
+OBJECT_SEARCH_SCALE = 5    # search a window this many hand-sizes wide
+OBJECT_MIN_TOUCH = 0.2     # object box must overlap the hand this much
+OBJECT_MAX_VS_HAND = 9
+OBJECT_MIN_VS_HAND = 0.06
+OBJECT_CROP_PADS = (1.3, 1.7)
+OBJECT_HOLD_S = 0.7
+OBJECT_IGNORE = ['person', 'chair', 'couch', 'bed', 'dining table', 'toilet', 'tv', 'bench', 'potted plant',
+                 'refrigerator', 'oven', 'sink', 'car', 'bicycle', 'motorcycle', 'bus', 'truck', 'train',
+                 'airplane', 'boat', 'traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bird',
+                 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe']
+HAND_CROP_SCALES = (2.4, 3.4)  # crop size around the hand when no object is found
+
+# ---------------- which hands count (passersby are ignored) ----------------
+HAND_MIN_CONFIDENCE = 0.7
+HAND_MIN_SIZE = 0.14       # hand size as a fraction of the frame (bigger = must be closer)
+HAND_STILL_RANGE = 0.06    # max wander over HAND_STILL_WINDOW
+HAND_STILL_WINDOW = 0.5    # seconds
+HAND_EDGE_MARGIN = 0.1     # ignore hands this close to the left/right edge
+HAND_MAX_Y = 0.9           # ignore hands near the very bottom
+HAND_GRACE = 0.2           # flickers shorter than this don't reset the hold timer
+
+# ---------------- timing (seconds) ----------------
+NOTICE_S = 0.4             # hand held up + still this long -> "noticed"
+HOLD_S = 1.2               # ...this long -> "examining"
+EXAMINE_S = 3.0            # the "hmmm" beat (Pi is slower than an iPad: room for ~3 trash model votes)
+MIN_VOTES = 2              # trash model votes needed before deciding
+LOST_HAND_S = 1.4          # hand gone this long while examining -> give up
+NOTICED_TIMEOUT_S = 4.0
+VERDICT_MIN_S = 0.7
+EXIT_S = 0.5               # hand gone this long after a verdict = item was tossed
+VERDICT_MAX_S = 9.0
+REACTION_S = 2.8           # happy / sad / not-trash
+IDLE_LINE_S = 7.0          # swap the idle message this often
+CLEAR_S = 0.6              # after a reaction, the hand must be gone this long before he notices again
+COMPLIANCE = True          # react to where the item went (happy / sad)

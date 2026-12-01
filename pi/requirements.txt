@@ -1,0 +1,6 @@
+# Python packages for the Pi version (and for --mock on a laptop).
+# On the Pi, the camera/GPIO/SPI packages come from apt instead (see pi/install.sh).
+mediapipe==1.2.3      # hand tracker + object finder (has Pi builds for any Python 3)
+onnxruntime>=1.20     # the trash model (MobileCLIP)
+numpy
+pillow

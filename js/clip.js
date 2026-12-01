@@ -12,12 +12,19 @@ let model = null;
 let labels = [];
 let flat = []; // one row per description: { li (label index), e (Float32Array) }
 
-export const clipStatus = { ready: false, error: null, device: '-', ms: 0 };
+export const clipStatus = { ready: false, error: null, device: '-', ms: 0, threads: 1 };
 
 export async function initClip(progress = () => {}) {
   const C = CONFIG.clip;
   progress('loading the trash brain...');
   T = await import(await firstAvailable(URLS.transformers));
+  // More than 1 thread only works when the page is cross-origin isolated (scripts/serve.py does that).
+  // Leave one core for the camera + hand/face tracking.
+  const wasm = T.env?.backends?.onnx?.wasm;
+  if (wasm && globalThis.crossOriginIsolated) {
+    wasm.numThreads = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+  }
+  clipStatus.threads = globalThis.crossOriginIsolated ? wasm?.numThreads || '?' : 1;
 
   const data = await (await fetch(URLS.trashEmbeddings, { cache: 'no-cache' })).json();
   if (data.model !== C.model) console.warn(`[clip] embeddings were built for ${data.model}, config uses ${C.model}. Run: npm run labels`);

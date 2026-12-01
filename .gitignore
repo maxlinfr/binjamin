@@ -1,3 +1,11 @@
 node_modules/
 .DS_Store
 Thumbs.db
+
+# model files downloaded by scripts/fetch-assets.sh and pi/download_models.py (big; re-download instead of committing)
+models/*.task
+models/*.tflite
+models/*.onnx
+models/*.part
+vendor/
+__pycache__/
