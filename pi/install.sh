@@ -20,7 +20,18 @@ echo "== 3/5 python environment in $VENV"
 "$VENV/bin/pip" install --upgrade pip
 # keep the OS's numpy (the camera library is built against it)
 NP=$(python3 -c 'import numpy; print(numpy.__version__)')
-"$VENV/bin/pip" install -r pi/requirements.txt -c <(echo "numpy==$NP")
+PINS="numpy==$NP"
+# Pi 4: its CPU has no AES instructions, and MediaPipe builds newer than 0.10.18 crash without them
+# ("This binary was compiled with AES enabled..."). 0.10.18 only exists for Python 3.11 / 3.12.
+if [ "$(uname -m)" = aarch64 ] && ! grep -qw aes /proc/cpuinfo; then
+  PY=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+  case "$PY" in
+    3.11|3.12) PINS="$PINS"$'\n'"mediapipe==0.10.18"; echo "   Pi 4 (no AES): using mediapipe 0.10.18" ;;
+    *) echo "   Pi 4 + Python $PY: no MediaPipe build works on this combo."
+       echo "   Reflash with Raspberry Pi OS (Legacy, 64-bit) (Python 3.11) and run this again."; exit 1 ;;
+  esac
+fi
+"$VENV/bin/pip" install -r pi/requirements.txt -c <(echo "$PINS")
 
 echo "== 4/5 models"
 "$VENV/bin/python" pi/download_models.py

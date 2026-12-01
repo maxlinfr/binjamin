@@ -141,10 +141,12 @@ Boot the Pi with a monitor (micro-HDMI) and keyboard, open a terminal:
 ```bash
 cat /etc/os-release     # which Raspberry Pi OS
 uname -m                # must say aarch64 (64-bit)
-python3 --version       # any Python 3 works (MediaPipe's Pi build isn't tied to a version)
+python3 --version       # Pi 4: must be 3.11 or 3.12
 ```
 
-If it says `armv7l` (32-bit) or won't boot: reflash the card with **Raspberry Pi Imager** → Raspberry Pi 4 → **Raspberry Pi OS (64-bit)**. Set the username, Wi-Fi and SSH in Imager's settings before writing. Reflashing erases the card.
+**Why the Python version matters on a Pi 4:** its processor lacks the AES instructions that MediaPipe's newest builds need, so a Pi 4 has to use MediaPipe 0.10.18, which only exists for Python 3.11 and 3.12. (A Pi 5 can use any version.)
+
+If it says `armv7l` (32-bit), won't boot, or Python is 3.13 or newer: reflash the card with **Raspberry Pi Imager** → Raspberry Pi 4 → **Raspberry Pi OS (Legacy, 64-bit)** (Python 3.11). Set the username, Wi-Fi and SSH in Imager's settings before writing. Reflashing erases the card.
 
 ### Turn on the camera and SPI
 
@@ -247,6 +249,7 @@ Stop the service before running `pi/main.py` or a test by hand: only one program
 | Screen shows garbage or flickers | lower `DISPLAY_SPI_HZ` (long jumper wires), check the wiring |
 | `Permission denied` on SPI / GPIO / camera | your user must be in the `spi`, `gpio`, `video` groups (the default Pi user is) |
 | Install fails on `mediapipe` | `uname -m` must say `aarch64` (64-bit OS) |
+| `This binary was compiled with AES enabled, but…` | Pi 4 with a too-new MediaPipe. `source ~/binjamin-venv/bin/activate && pip install "mediapipe==0.10.18" "numpy<2"` (`install.sh` now does this automatically on a Pi 4) |
 | Camera "busy", or a test fails while the service runs | `sudo systemctl stop binjamin` first |
 | Never wakes | `python pi/test_sensor.py`; timeouts = US-100 jumper still on, or wiring; nearby walls or the bin itself inside 85 cm |
 | Always awake | something permanently within `WAKE_DISTANCE`; lower it or angle the sensor |
