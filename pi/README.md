@@ -13,7 +13,7 @@ This folder is the Raspberry Pi version of Binjamin: one Python program that run
 | 4 servos: 2 arms + 2 eyebrows | **2 servos: arms only** (the housing has no room for eyebrows) |
 | Face model wakes him when someone stares | **Distance sensor wakes him** (someone within ~85 cm). Face model removed, which frees a lot of CPU |
 | No screen | **Adafruit 2.0" ST7789 colour screen (320×240, SPI)** shows his messages: "RECYCLE →", "hmmm…", "bro." |
-| Tap-through setup screen in the browser | **One line in `pi/config.py`**: `RECYCLE_SIDE = "left"` |
+| Tap-through setup screen in the browser | **Wave setup on every start**: the screen asks "where's recycling?", you wave on that side for 2 s |
 | Desktop + browser autostart | **Starts on boot as a system service**; no desktop needed |
 
 Kept from the colleague's files: the distance sensor wiring and wake/sleep logic (`WAKE_DISTANCE`, `SLEEP_DISTANCE`, `SLEEP_DELAY`), the servo pins for the arms and the power wiring. Not used: `server.py`, `js/main.js`, `js/pi.js`, `sw.js` (they would overwrite the newer web code; don't copy them into the repo).
@@ -215,7 +215,21 @@ It prints every state change, and every verdict with what the trash model saw, e
 `-> recycle soda bottle | conf 0.97, 5 votes | saw: soda bottle 0.95, plastic bottle 0.03`.
 Ctrl+C stops it and puts the arms back to idle.
 
-**Setting the sides:** in `pi/config.py`, set `RECYCLE_SIDE = "left"` or `"right"`, meaning the side of the recycling bin **as seen by a person facing Binjamin**. Set `MIDLINE` (0–1, default 0.5) if the gap between the bins isn't in the middle of the camera's view.
+### Setup: which bin is recycling
+
+Every time Binjamin starts (power on, or the service restarting), the screen asks **"where's recycling?"**:
+
+1. Stand in front of him and **wave (or hold) your hand on the recycling bin's side**, as seen by you, facing him. About an arm's length away.
+2. An arrow and a progress bar show which side he sees. Keep going for 2 s.
+3. He shows **"RECYCLING ←"**, points at it, and saves it. Then he's ready.
+
+No wifi or laptop needed. If nobody does setup within 60 s, he keeps the side from last time ("nobody told me, so same as last time"). The side is saved in `pi/recycle_side.txt`.
+
+- To redo setup: restart him (power off and on, or `sudo systemctl restart binjamin`).
+- To skip it: `SETUP_ON_START = False` in `pi/config.py`, or `python pi/main.py --no-setup`.
+- Not picking up your hand? In `--debug` the setup line shows `hand at x 0.62 (left < 0.42, right > 0.58)`: hands in the middle don't count, so move it further to the side.
+
+Set `MIDLINE` (0–1, default 0.5) if the gap between the bins isn't in the middle of the camera's view.
 
 ### On a laptop first (no Pi hardware)
 
@@ -228,7 +242,7 @@ python -m venv $HOME\binjamin-venv
 & $HOME\binjamin-venv\Scripts\python pi\main.py --mock --debug
 ```
 
-Keys (click a Binjamin window first): **P** someone there / nobody, **F** flip the recycle side, **1–9** show a state (1 idle … 9 not trash), **A** back to automatic, **Q** quit. `python pi\test_display.py --mock` shows every screen.
+Keys (click a Binjamin window first): **P** someone there / nobody, **F** flip the recycle side, **S** setup again, **1–9** show a state (1 idle … 9 not trash), **A** back to automatic, **Q** quit. `python pi\test_display.py --mock` shows every screen.
 
 ## 6. Tune
 
@@ -270,7 +284,7 @@ Stop the service before running `pi/main.py` or a test by hand: only one program
 | Servo jitter | 5 V rail sagging under load, shared ground; if still jittery, switch to the Pi's hardware PWM (GPIO 12/13 support it) |
 | Pi reboots / lightning-bolt icon | Pi's own supply too weak, or the 5 V rails touching |
 | Camera not found | ribbon cable orientation, `rpicam-hello --list-cameras`, nothing else using the camera |
-| Points at the wrong bin | `RECYCLE_SIDE` in `pi/config.py` |
+| Points at the wrong bin | redo setup (restart him) and wave on the recycling side; check `MIRROR = True` |
 | Slow "hmmm…" | `python pi/bench.py`; the trash model is the slow part; raise `EXAMINE_S` |
 
 ## 9. Known limits
@@ -286,4 +300,4 @@ Stop the service before running `pi/main.py` or a test by hand: only one program
 | | Software | Hardware |
 |---|---|---|
 | **Day 1** | ~~write `pi/`, test it on a laptop~~ done | check the OS (section 3), install, run every test in section 4 |
-| **Day 2** | install on the Pi, run the tests in section 4, check speed | mount in the housing, set `RECYCLE_SIDE`, tune poses and wake distance, turn on autostart |
+| **Day 2** | install on the Pi, run the tests in section 4, check speed | mount in the housing, try the wave setup, tune poses and wake distance, turn on autostart |

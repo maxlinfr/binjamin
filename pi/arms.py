@@ -135,8 +135,10 @@ class Arms:
 def pose_for(brain):
     """Which arm pose goes with the brain's current state."""
     s, info = brain.state, brain.info
-    if s in ('recycle', 'landfill', 'confused'):
+    if s in ('recycle', 'landfill', 'confused', 'setup_done'):
         return 'point_' + info.get('target_side', 'left')
+    if s == 'setup' and info.get('side'):
+        return 'point_' + info['side']    # "this side?" while you wave
     if s == 'happy':
         return 'happy'
     if s == 'sad':

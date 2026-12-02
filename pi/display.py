@@ -75,6 +75,10 @@ class Screens:
         if state == 'standby':
             return img
         d = ImageDraw.Draw(img)
+        if state == 'setup':
+            self._setup(d, info)
+            self.key = None
+            return img
         key = (state, line, info.get('item'), info.get('target_side'))
         if key != self.key:  # new screen: pick a new sub-line
             self.key = key
@@ -86,10 +90,10 @@ class Screens:
         if state == 'examining':
             head += '.' * (1 + int(t / 0.35) % 3)       # animated dots
         color = M.COLORS.get(state, M.DEFAULT_COLOR)
-        side = info.get('target_side') if state in ('recycle', 'landfill', 'confused') else None
+        side = info.get('target_side') if state in ('recycle', 'landfill', 'confused', 'setup_done') else None
 
         # headline: big, centered in the top ~60%, arrow beside it when pointing at a bin
-        big = state in ('recycle', 'landfill', 'confused', 'happy', 'sad', 'nottrash')
+        big = state in ('recycle', 'landfill', 'confused', 'happy', 'sad', 'nottrash', 'setup_done')
         path = FONT_BIG if big else FONT_HAND
         arrow_w = 70 if side else 0
         max_w = W - 40 - arrow_w - (10 if side else 0)
@@ -118,6 +122,23 @@ class Screens:
                 d.text((W / 2, y), row, font=fs, fill=M.SUB_COLOR, anchor='mm')
                 y += 30
         return img
+
+    def _setup(self, d, info):
+        """ "where's recycling?" + an arrow on the side the hand is on + a progress bar."""
+        side, prog = info.get('side'), info.get('progress', 0.0)
+        green = M.COLORS['setup_done']
+        head = M.HEADLINES['setup']
+        f = fit(d, head, FONT_HAND, W - 30, 70, 56)
+        d.text((W / 2, H * 0.2), head, font=f, fill=M.DEFAULT_COLOR, anchor='mm')
+        sub = M.SETUP_SUB_SEEN.replace('{item}', side) if side else M.SETUP_SUB
+        fs = fit(d, sub, FONT_SMALL, W - 24, 40, 30)
+        d.text((W / 2, H * 0.45), sub, font=fs, fill=M.SUB_COLOR, anchor='mm')
+        if side:
+            arrow(d, 60 if side == 'left' else W - 60, H * 0.68, 80, side, green)
+            x0, x1, y0, y1 = 20, W - 20, H - 30, H - 14
+            d.rectangle((x0, y0, x1, y1), outline=M.SUB_COLOR, width=2)
+            if prog > 0:
+                d.rectangle((x0 + 3, y0 + 3, x0 + 3 + (x1 - x0 - 6) * prog, y1 - 3), fill=green)
 
 
 class ST7789:

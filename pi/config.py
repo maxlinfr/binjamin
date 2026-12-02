@@ -14,8 +14,17 @@ MODELS = ROOT / 'models'
 FONTS = Path(__file__).resolve().parent / 'fonts'
 
 # ---------------- the bins ----------------
-RECYCLE_SIDE = 'left'    # which side the recycling bin is on: 'left' or 'right'
 MIDLINE = 0.5            # where the bins split in the camera's view (0 = left edge, 1 = right edge)
+
+# Setup: every time he starts, he asks "where's recycling?" and you wave on that side for ~2 s.
+SETUP_ON_START = True    # False = skip setup, use the side saved last time (or RECYCLE_SIDE below)
+SETUP_HOLD_S = 2.0       # keep waving on one side this long to pick it
+SETUP_TIMEOUT_S = 60     # nobody did setup in this long -> use the side saved last time
+SETUP_DONE_S = 3.0       # how long he shows "RECYCLING <-" afterwards
+SETUP_MIN_SIZE = 0.08    # hand size (fraction of the frame) that counts: ignores people far away
+SETUP_DEADZONE = 0.08    # hands this close to MIDLINE don't count for either side
+SIDE_FILE = Path(__file__).resolve().parent / 'recycle_side.txt'   # the side picked in setup (kept across restarts)
+RECYCLE_SIDE = 'left'    # only used until the first setup: 'left' or 'right'
 
 # ---------------- camera ----------------
 CAMERA_SIZE = (640, 480)

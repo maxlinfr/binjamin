@@ -1,5 +1,7 @@
 """Binjamin's brain: the state machine (port of js/brain.js, minus the face model).
 
+  (power on) setup: "where's recycling?" ──wave on that side ~2 s──▶ setup_done ──▶ idle
+
   standby ──someone near──▶ idle ──hand held still──▶ noticed ──still held──▶ examining ──~3 s──▶ recycle | landfill | confused | nottrash
                                                                                                     │
                             happy ◀── hand left on the correct side ───────────────────────────────┤
@@ -11,12 +13,32 @@ Low confidence is a feature: "confused" points at landfill.
 import config as C
 from trash import Ballot
 
-STATES = ['idle', 'noticed', 'examining', 'recycle', 'landfill', 'confused', 'happy', 'sad', 'nottrash', 'loading', 'standby']
+STATES = ['idle', 'noticed', 'examining', 'recycle', 'landfill', 'confused', 'happy', 'sad', 'nottrash', 'loading',
+          'standby', 'setup', 'setup_done']
+SETUP_STATES = ('setup', 'setup_done')
 EXAMINE_INTERVAL = 0.14  # try a new sample this often (the trash model's speed is the real limit)
 
 
 def other_side(s):
     return 'right' if s == 'left' else 'left'
+
+
+def load_side():
+    """The recycling side picked in the last setup (falls back to config.RECYCLE_SIDE)."""
+    try:
+        s = C.SIDE_FILE.read_text().strip()
+        if s in ('left', 'right'):
+            C.RECYCLE_SIDE = s
+    except OSError:
+        pass
+    return C.RECYCLE_SIDE
+
+
+def save_side(s):
+    try:
+        C.SIDE_FILE.write_text(s + '\n')
+    except OSError as e:
+        print('[setup] could not save the side:', e, flush=True)
 
 
 def side_of_bin(b):
@@ -53,6 +75,10 @@ class Brain:
         self.nudged = False
         self.last_decision = None
         self.last_exit = None
+        self.setup_side = None   # side the setup hand is on right now
+        self.setup_since = 0.0
+        self.setup_seen = -1e9
+        self.setup_shown = None
 
     def go(self, state, info=None, now=0.0, line=None):
         self.state, self.info, self.entered, self.line = state, info or {}, now, line
@@ -71,12 +97,50 @@ class Brain:
             'landfill': {'item': 'coffee cup', 'target_bin': 'landfill', 'target_side': side_of_bin('landfill')},
             'confused': {'guess': 'mystery blob', 'target_bin': 'landfill', 'target_side': side_of_bin('landfill')},
             'happy': {'item': 'plastic bottle'}, 'sad': {'item': 'plastic bottle'}, 'nottrash': {'item': 'phone'},
+            'setup': {'side': 'left', 'progress': 0.5},
+            'setup_done': {'target_side': C.RECYCLE_SIDE, 'item': C.RECYCLE_SIDE},
         }.get(state, {})
         self.go(state, demo, now)
 
     def standby(self, now):
         self.hand, self.hand_track, self.need_clear, self.pending = None, [], False, None
         self.go('standby', {}, now)
+
+    # ---------- setup: "where's recycling?" ----------
+    def start_setup(self, now):
+        self.setup_side, self.setup_shown = None, None
+        self.go('setup', {'side': None, 'progress': 0.0}, now)
+
+    def _setup_tick(self, now, hand, age):
+        """Wave (or hold) a hand on the recycling side for SETUP_HOLD_S. Moving is fine: only the side counts."""
+        side = None
+        if hand and hand['size'] >= C.SETUP_MIN_SIZE:
+            if hand['x'] < C.MIDLINE - C.SETUP_DEADZONE:
+                side = 'left'
+            elif hand['x'] > C.MIDLINE + C.SETUP_DEADZONE:
+                side = 'right'
+        if side:
+            if side != self.setup_side or now - self.setup_seen > 0.5:   # new side, or the hand was gone: restart
+                self.setup_side, self.setup_since = side, now
+            self.setup_seen = now
+        elif self.setup_side and now - self.setup_seen > 0.5:            # short flickers don't reset it
+            self.setup_side = None
+        prog = min(1.0, (now - self.setup_since) / C.SETUP_HOLD_S) if self.setup_side else 0.0
+
+        if prog >= 1.0:
+            C.RECYCLE_SIDE = self.setup_side
+            save_side(self.setup_side)
+            self._finish_setup(now, None)
+        elif age > C.SETUP_TIMEOUT_S and not self.setup_side:
+            self._finish_setup(now, 'setup_timeout')                    # nobody: keep the saved side
+        elif (self.setup_side, int(prog * 10)) != self.setup_shown:     # redraw the progress bar in 10% steps
+            self.setup_shown = (self.setup_side, int(prog * 10))
+            self.go('setup', {'side': self.setup_side, 'progress': prog}, self.entered)
+
+    def _finish_setup(self, now, line):
+        self.need_clear = True   # the setup hand has to leave before he looks for trash
+        s = C.RECYCLE_SIDE
+        self.go('setup_done', {'target_side': s, 'item': s}, now, line=line)
 
     # ---------- every camera frame ----------
     def tick(self, now, hand, present=True):
@@ -110,6 +174,14 @@ class Brain:
         age = now - self.entered
         s = self.state
         if s in ('loading', 'standby'):
+            return
+
+        if s == 'setup':
+            self._setup_tick(now, hand, age)
+            return
+        if s == 'setup_done':
+            if age > C.SETUP_DONE_S:
+                self.go('idle', {}, now)
             return
 
         if s == 'idle':

@@ -9,3 +9,6 @@ models/*.onnx
 models/*.part
 vendor/
 __pycache__/
+
+# the recycling side picked in setup on the Pi
+pi/recycle_side.txt
