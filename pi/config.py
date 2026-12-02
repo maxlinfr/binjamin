@@ -46,7 +46,7 @@ DISPLAY_SPI = (0, 0)     # SPI bus 0, CE0 (pin 24)
 
 # ---------------- display (Adafruit 2.0" ST7789, 320x240) ----------------
 DISPLAY_SIZE = (320, 240)   # landscape
-DISPLAY_ROTATION = 90       # 90 or 270: flips the picture upside down if it's mounted the other way
+DISPLAY_ROTATION = 270      # 90 or 270: flips the picture upside down if it's mounted the other way
 DISPLAY_INVERT = True       # IPS panels need this. Colors look like a photo negative? set False
 DISPLAY_BGR = False         # red and blue swapped? set True
 DISPLAY_SPI_HZ = 24_000_000 # lower (e.g. 16_000_000) if the picture glitches on long wires
