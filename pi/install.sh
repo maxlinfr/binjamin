@@ -10,6 +10,12 @@ echo "== 1/5 system packages (camera, GPIO, SPI)"
 sudo apt-get update
 sudo apt-get install -y python3-venv python3-picamera2 python3-gpiozero python3-lgpio \
   python3-spidev python3-numpy python3-pil libportaudio2
+# pigpio: hardware-timed servo pulses (steady arms). Works on a Pi 4 (not a Pi 5); optional.
+if sudo apt-get install -y pigpio python3-pigpio; then
+  sudo systemctl enable --now pigpiod || echo "   pigpiod didn't start: arms use software pulses (may jitter)"
+else
+  echo "   no pigpio package: arms use software pulses (may jitter)"
+fi
 
 echo "== 2/5 turn on SPI (for the screen)"
 if command -v raspi-config >/dev/null; then sudo raspi-config nonint do_spi 0; else echo "   no raspi-config: enable SPI by hand"; fi
@@ -40,7 +46,8 @@ echo "== 5/5 start-on-boot service (installed, NOT turned on yet)"
 sudo tee /etc/systemd/system/binjamin.service >/dev/null <<EOF
 [Unit]
 Description=Binjamin recycling buddy
-After=network.target
+After=network.target pigpiod.service
+Wants=pigpiod.service
 
 [Service]
 User=$USER

@@ -5,8 +5,8 @@ Left/right always means FROM THE VIEW OF A PERSON FACING BINJAMIN.
 import warnings
 from pathlib import Path
 
-# gpiozero suggests "pigpio" for steadier timing; we time servos/sensor in software on purpose (and stop the
-# servo pulses after each move), so hide that suggestion.
+# gpiozero suggests "pigpio" for steadier timing. The arms use it when it's running (SERVO_DRIVER below);
+# everything else is fine without it, so hide that suggestion.
 warnings.filterwarnings('ignore', message='.*pigpio pin factory.*')
 
 ROOT = Path(__file__).resolve().parent.parent   # the repo
@@ -66,6 +66,8 @@ POSES = {
     'wave_a':      _pose('down', 'out'),    # "not trash": right arm waves between out and up
     'wave_b':      _pose('down', 'up'),
 }
+SERVO_DRIVER = 'pigpio'    # 'pigpio' = hardware-timed pulses, no jitter (needs: sudo systemctl enable --now pigpiod).
+                           # Falls back to software pulses (can jitter) if pigpiod isn't running.
 WAVE_MS = 350              # how fast the "not trash" wave flips
 SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec
 SERVO_RELAX_S = 0.8        # stop sending pulses this long after a move (no jitter/buzz while holding).
