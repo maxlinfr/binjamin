@@ -29,7 +29,7 @@ RECYCLE_SIDE = 'left'    # only used until the first setup: 'left' or 'right'
 # ---------------- camera ----------------
 CAMERA_SIZE = (640, 480)
 CAMERA_FPS = 30
-CAMERA_ROTATE_180 = False  # camera mounted upside down?
+CAMERA_ROTATE_180 = True   # camera mounted upside down?
 CAMERA_SWAP_RB = True      # Picamera2 hands over B,G,R. If camera_test.jpg (pi/test_camera.py) shows a red
                            # thing as blue, flip this
 MIRROR = True              # camera faces the visitor (like a selfie cam): keep True
