@@ -26,16 +26,9 @@ in pi/config.py. Commands (press Enter after each):
 def tune(a):
     print(HELP)
     left, right = C.POSES['idle']
-    sl, sr = a.servos if a.servos else (None, None)
 
     def move():
-        if sl:
-            sl.angle = max(-90, min(90, left))
-            sr.angle = max(-90, min(90, right))
-            if C.SERVO_RELAX_S is not None:   # same as the real program: stop the pulses once they got there
-                time.sleep(C.SERVO_RELAX_S)
-                sl.detach()
-                sr.detach()
+        a.goto(left, right)   # sweeps there smoothly, then lets go (same as the real program)
         print(f'   now: L {left}   R {right}', flush=True)
 
     move()

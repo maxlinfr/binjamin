@@ -68,6 +68,8 @@ POSES = {
 }
 SERVO_DRIVER = 'pigpio'    # 'pigpio' = hardware-timed pulses, no jitter (needs: sudo systemctl enable --now pigpiod).
                            # Falls back to software pulses (can jitter) if pigpiod isn't running.
+SERVO_SPEED = 150          # degrees per second: arms sweep to each pose instead of snapping (smaller current
+                           # spikes on a weak 5 V supply). Lower = gentler/slower. None = snap (old behavior)
 WAVE_MS = 350              # how fast the "not trash" wave flips
 SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec
 SERVO_RELAX_S = 0.8        # stop sending pulses this long after a move (no jitter/buzz while holding).
