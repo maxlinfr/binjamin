@@ -47,9 +47,10 @@ DISPLAY_SPI_HZ = 24_000_000 # lower (e.g. 16_000_000) if the picture glitches on
 # housing with:  python pi/test_arms.py --tune      (type an angle, the arm moves there)
 #   down  = resting, arm hanging down        out = pointing sideways at the bin
 #   up    = raised (happy)                   droop = a bit past down (sad)
+#   wave  = the low end of the "not trash" wave (it swings between here and up)
 # Arms swapped (left moves when it should be right)? swap PIN_ARM_LEFT / PIN_ARM_RIGHT above.
-ARM_LEFT = {'down': 0, 'out': -60, 'up': -80, 'droop': 15}    # the visitor's left arm
-ARM_RIGHT = {'down': 0, 'out': 60, 'up': 80, 'droop': -15}    # the visitor's right arm
+ARM_LEFT = {'down': 30, 'out': -60, 'up': -80, 'droop': 45, 'wave': -20}    # the visitor's left arm
+ARM_RIGHT = {'down': -30, 'out': 60, 'up': 80, 'droop': -45, 'wave': 20}    # the visitor's right arm
 
 
 def _pose(left, right):
@@ -63,14 +64,15 @@ POSES = {
     'point_right': _pose('down', 'out'),
     'happy':       _pose('up', 'up'),       # both arms up
     'sad':         _pose('droop', 'droop'),
-    'wave_a':      _pose('down', 'out'),    # "not trash": right arm waves between out and up
+    'wave_a':      _pose('down', 'wave'),   # "not trash": right arm waves between wave and up
     'wave_b':      _pose('down', 'up'),
 }
 SERVO_DRIVER = 'pigpio'    # 'pigpio' = hardware-timed pulses, no jitter (needs: sudo systemctl enable --now pigpiod).
                            # Falls back to software pulses (can jitter) if pigpiod isn't running.
 SERVO_SPEED = 150          # degrees per second: arms sweep to each pose instead of snapping (smaller current
                            # spikes on a weak 5 V supply). Lower = gentler/slower. None = snap (old behavior)
-WAVE_MS = 350              # how fast the "not trash" wave flips
+WAVE_MS = 450              # how fast the "not trash" wave flips (needs time to finish each swing at
+                           # SERVO_SPEED: a 60 degree swing at 150 deg/s takes 0.4 s)
 SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec
 SERVO_RELAX_S = 0.8        # stop sending pulses this long after a move (no jitter/buzz while holding).
                            # Set None if the arms sag without power.

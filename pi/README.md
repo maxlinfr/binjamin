@@ -123,8 +123,8 @@ Rules that keep the Pi alive:
 Each arm has four positions in `pi/config.py`, in degrees (−90 to 90, where 0 is the servo's middle). Every pose is built from them:
 
 ```python
-ARM_LEFT  = {'down': 0, 'out': -60, 'up': -80, 'droop': 15}   # visitor's left arm
-ARM_RIGHT = {'down': 0, 'out': 60,  'up': 80,  'droop': -15}  # visitor's right arm
+ARM_LEFT  = {'down': 30,  'out': -60, 'up': -80, 'droop': 45,  'wave': -20}  # visitor's left arm
+ARM_RIGHT = {'down': -30, 'out': 60,  'up': 80,  'droop': -45, 'wave': 20}   # visitor's right arm
 ```
 
 | When | Pose |
@@ -135,7 +135,9 @@ ARM_RIGHT = {'down': 0, 'out': 60,  'up': 80,  'droop': -15}  # visitor's right 
 | confused | points at landfill (same as above) |
 | right bin (happy) | both `up` |
 | wrong bin (sad) | both `droop` |
-| not trash | right arm waves between `out` and `up` |
+| not trash | right arm waves between `wave` and `up` |
+
+Arms sweep to each pose at `SERVO_SPEED` (150°/s) instead of snapping, which keeps current spikes small on a weak 5 V supply.
 
 **Calibrating in the housing:**
 1. `python pi/test_arms.py --tune`. Type `L 0` / `R 0` and Enter to put both servos in the middle. If an arm doesn't hang down there, either re-seat the arm on the servo's spline so it does, or note the angle where it does (that's its `down`).
