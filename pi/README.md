@@ -123,8 +123,8 @@ Rules that keep the Pi alive:
 Each arm has four positions in `pi/config.py`, in degrees (−90 to 90, where 0 is the servo's middle). Every pose is built from them:
 
 ```python
-ARM_LEFT  = {'down': 30,  'out': -60, 'up': -80, 'droop': 45,  'wave': -20}  # visitor's left arm
-ARM_RIGHT = {'down': -30, 'out': 60,  'up': 80,  'droop': -45, 'wave': 20}   # visitor's right arm
+ARM_LEFT  = {'down': 30,  'out': -60, 'up': -80, 'droop': 90,  'wave': -20}  # visitor's left arm
+ARM_RIGHT = {'down': -30, 'out': 60,  'up': 80,  'droop': -90, 'wave': 20}   # visitor's right arm
 ```
 
 | When | Pose |
