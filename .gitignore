@@ -12,3 +12,4 @@ __pycache__/
 
 # the recycling side picked in setup on the Pi
 pi/recycle_side.txt
+pi/recycle_side.tmp

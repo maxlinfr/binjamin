@@ -35,8 +35,16 @@ def load_side():
 
 
 def save_side(s):
+    """Write to a temp file, force it onto the SD card, then swap it in: pulling the power mid-save can't
+    leave a half-written file (an unreadable file just falls back to config.RECYCLE_SIDE anyway)."""
+    import os
+    tmp = C.SIDE_FILE.with_suffix('.tmp')
     try:
-        C.SIDE_FILE.write_text(s + '\n')
+        with open(tmp, 'w') as f:
+            f.write(s + '\n')
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, C.SIDE_FILE)
     except OSError as e:
         print('[setup] could not save the side:', e, flush=True)
 
