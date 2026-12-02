@@ -10,11 +10,19 @@
 import argparse
 import os
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 os.environ.setdefault('GLOG_minloglevel', '2')       # quiet MediaPipe's C++ logging
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
+
+try:
+    import mediapipe  # noqa: F401
+    import onnxruntime  # noqa: F401
+except ImportError as e:
+    sys.exit(f'{e}.\nThis terminal isn\'t using Binjamin\'s Python. Run:  source ~/binjamin-venv/bin/activate\n'
+             f'(or, to fix it for good:  echo \'source ~/binjamin-venv/bin/activate\' >> ~/.bashrc)')
 
 import config as C  # noqa: E402
 from arms import Arms, pose_for  # noqa: E402
@@ -61,6 +69,20 @@ def main():
 
     brain = Brain(classify)
     awake, auto = False, True
+
+    # Watchdog: if the loop stops (a camera that drops out makes capture wait forever), exit with an
+    # error so systemd's Restart=always starts a fresh Binjamin, which reconnects the camera.
+    progress = {'t': time.monotonic()}
+
+    def watchdog():
+        while True:
+            time.sleep(2)
+            stuck = time.monotonic() - progress['t']
+            if stuck > C.WATCHDOG_S:
+                log(f'WATCHDOG: no progress for {stuck:.0f}s (camera stopped sending frames?). '
+                    'Exiting so the service restarts me. Check the camera ribbon cable.')
+                os._exit(1)
+    threading.Thread(target=watchdog, daemon=True).start()
     seen_version, last_debug = -1, 0.0
     fps_n, fps_t, fps = 0, time.monotonic(), 0.0
     cv2 = None
@@ -70,6 +92,7 @@ def main():
     try:
         while True:
             now = time.monotonic()
+            progress['t'] = now
             present = presence.update(now)
 
             if not present and auto:

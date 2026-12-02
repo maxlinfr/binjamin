@@ -4,6 +4,22 @@ import time
 import config as C
 
 
+def servo_factory():
+    """pigpio times the servo pulses in hardware (steady arms). None = gpiozero's default (software, can jitter)."""
+    if C.SERVO_DRIVER != 'pigpio':
+        return None
+    try:
+        from gpiozero.pins.pigpio import PiGPIOFactory
+        f = PiGPIOFactory()
+        print('[arms] using pigpio (hardware-timed pulses)', flush=True)
+        return f
+    except Exception as e:  # noqa: BLE001 - not installed, or pigpiod not running
+        print(f'[arms] pigpio not available ({e.__class__.__name__}): software pulses, arms may jitter.\n'
+              '       Fix: sudo apt install -y pigpio python3-pigpio && sudo systemctl enable --now pigpiod',
+              flush=True)
+        return None
+
+
 class Arms:
     def __init__(self, mock=False):
         self.mock = mock
@@ -11,8 +27,9 @@ class Arms:
         if not mock:
             from gpiozero import AngularServo
             lo, hi = C.SERVO_PULSE
+            factory = servo_factory()
             self.servos = [AngularServo(pin, min_angle=-90, max_angle=90, initial_angle=0,
-                                        min_pulse_width=lo, max_pulse_width=hi)
+                                        min_pulse_width=lo, max_pulse_width=hi, pin_factory=factory)
                            for pin in (C.PIN_ARM_LEFT, C.PIN_ARM_RIGHT)]
         self.pose = None
         self.moved_at = 0.0

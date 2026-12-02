@@ -2,7 +2,12 @@
 
 Left/right always means FROM THE VIEW OF A PERSON FACING BINJAMIN.
 """
+import warnings
 from pathlib import Path
+
+# gpiozero suggests "pigpio" for steadier timing. The arms use it when it's running (SERVO_DRIVER below);
+# everything else is fine without it, so hide that suggestion.
+warnings.filterwarnings('ignore', message='.*pigpio pin factory.*')
 
 ROOT = Path(__file__).resolve().parent.parent   # the repo
 MODELS = ROOT / 'models'
@@ -61,6 +66,8 @@ POSES = {
     'wave_a':      _pose('down', 'out'),    # "not trash": right arm waves between out and up
     'wave_b':      _pose('down', 'up'),
 }
+SERVO_DRIVER = 'pigpio'    # 'pigpio' = hardware-timed pulses, no jitter (needs: sudo systemctl enable --now pigpiod).
+                           # Falls back to software pulses (can jitter) if pigpiod isn't running.
 WAVE_MS = 350              # how fast the "not trash" wave flips
 SERVO_PULSE = (0.001, 0.002)  # pulse width (s) for -90 and +90 degrees. Check your servos' spec
 SERVO_RELAX_S = 0.8        # stop sending pulses this long after a move (no jitter/buzz while holding).
@@ -119,3 +126,5 @@ REACTION_S = 2.8           # happy / sad / not-trash
 IDLE_LINE_S = 7.0          # swap the idle message this often
 CLEAR_S = 0.6              # after a reaction, the hand must be gone this long before he notices again
 COMPLIANCE = True          # react to where the item went (happy / sad)
+WATCHDOG_S = 15            # main loop stuck this long (e.g. camera cable dropped out) -> exit, so the
+                           # start-on-boot service restarts Binjamin and reconnects the camera
