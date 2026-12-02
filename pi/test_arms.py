@@ -32,10 +32,6 @@ def tune(a):
         if sl:
             sl.angle = max(-90, min(90, left))
             sr.angle = max(-90, min(90, right))
-            if C.SERVO_RELAX_S is not None:   # same as the real program: stop the pulses once they got there
-                time.sleep(C.SERVO_RELAX_S)
-                sl.detach()
-                sr.detach()
         print(f'   now: L {left}   R {right}', flush=True)
 
     move()
