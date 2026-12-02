@@ -35,8 +35,8 @@ CAMERA_SWAP_RB = True      # Picamera2 hands over B,G,R. If camera_test.jpg (pi/
 MIRROR = True              # camera faces the visitor (like a selfie cam): keep True
 
 # ---------------- pins (BCM GPIO numbers) ----------------
-PIN_ARM_LEFT = 12        # visitor's left arm (physical pin 32)
-PIN_ARM_RIGHT = 13       # visitor's right arm (physical pin 33)
+PIN_ARM_LEFT = 13        # visitor's left arm (physical pin 33)  (swapped: matches how the housing is wired)
+PIN_ARM_RIGHT = 12       # visitor's right arm (physical pin 32)
 PIN_TRIG = 23            # US-100 Trig/TX (pin 16)
 PIN_ECHO = 24            # US-100 Echo/RX (pin 18)
 PIN_DISPLAY_DC = 25      # pin 22
